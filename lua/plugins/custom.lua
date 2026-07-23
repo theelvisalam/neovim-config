@@ -7,10 +7,11 @@ return {
       dashboard = { enabled = false },
     },
   },
+  { "ellisonleao/gruvbox.nvim" },
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "habamax",
+      colorscheme = "gruvbox",
     },
   },
 }
