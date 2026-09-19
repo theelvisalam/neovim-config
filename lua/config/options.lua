@@ -2,14 +2,48 @@
 -- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
 -- Add any additional options here
 
+--------------------------------------------------------------------------
+-- Core editor behavior
+--------------------------------------------------------------------------
+
 -- Use a blinking block cursor in all modes, including insert
 vim.opt.guicursor =
   "n-v-c-sm:block-blinkwait175-blinkoff150-blinkon175,i-ci-ve:block-blinkwait175-blinkoff150-blinkon175,r-cr-o:block-blinkwait175-blinkoff150-blinkon175"
 
--- Theme overrides for kanagawa-dragon: force a true black background across
--- the editor, UI panels (Snacks explorer/picker, floats, statusline), tone
--- down error diagnostics, and set up the colors used by the statusline mode
--- indicator below.
+-- Disable the mouse entirely — force motions instead of clicking/scrolling
+vim.o.mouse = ""
+
+-- Give pending key sequences (leader chords, showcmd) more time on screen
+-- before Neovim times out waiting for the next key
+vim.opt.timeoutlen = 1000
+
+-- Don't highlight the line the cursor is on
+vim.opt.cursorline = false
+
+-- Line wrap
+vim.opt.wrap = true
+vim.opt.linebreak = true
+
+--------------------------------------------------------------------------
+-- Diagnostics
+--------------------------------------------------------------------------
+
+-- Squiggly underline + inline message at the end of the line
+vim.diagnostic.config({
+  underline = true,
+  virtual_text = {
+    prefix = "●",
+    spacing = 4,
+  },
+})
+
+--------------------------------------------------------------------------
+-- Theme overrides for kanagawa-dragon
+--------------------------------------------------------------------------
+-- Force a true black background across the editor, UI panels (Snacks
+-- explorer/picker, floats, statusline), tone down error diagnostics, and
+-- set up the colors used by the statusline mode indicator below.
+
 vim.api.nvim_create_autocmd("ColorScheme", {
   pattern = "kanagawa-dragon",
   callback = function()
@@ -44,10 +78,17 @@ vim.api.nvim_create_autocmd("ColorScheme", {
     vim.api.nvim_set_hl(0, "StatuslineModeVisual", { fg = "#a292a3" })
     vim.api.nvim_set_hl(0, "StatuslineModeCommand", { fg = "#dca561" })
     vim.api.nvim_set_hl(0, "StatuslineModeReplace", { fg = "#c4746e" })
+
+    vim.api.nvim_set_hl(0, "SnacksDashboardHeader", { fg = "#DCD7BA" })
+    vim.api.nvim_set_hl(0, "SnacksDashboardKey", { fg = "#DCD7BA" })
+    vim.api.nvim_set_hl(0, "SnacksDashboardDesc", { fg = "#DCD7BA" })
+    vim.api.nvim_set_hl(0, "SnacksDashboardIcon", { fg = "#DCD7BA" })
   end,
 })
 
--- Native statusline (no plugin) -----------------------------------------
+--------------------------------------------------------------------------
+-- Native statusline (no plugin)
+--------------------------------------------------------------------------
 
 vim.opt.laststatus = 2 -- always show the statusline
 
@@ -90,6 +131,7 @@ vim.opt.statusline = "%{%v:lua.StatuslineMode()%} %f %{%v:lua.StatuslineRepo()%}
 -- Show pending key presses (e.g. after <leader>) inside the statusline via
 -- the %S field above, instead of which-key's popup (which is disabled).
 vim.opt.showcmdloc = "statusline"
+
 vim.api.nvim_create_autocmd("VimEnter", {
   callback = function()
     -- LazyVim sets cmdheight = 0 by default, which also hides showcmd;
@@ -99,18 +141,10 @@ vim.api.nvim_create_autocmd("VimEnter", {
   end,
 })
 
--- Give pending key sequences (leader chords, showcmd) more time on screen
--- before Neovim times out waiting for the next key.
-vim.opt.timeoutlen = 1000
-
--- Diagnostics: squiggly underline + inline message at the end of the line
-vim.diagnostic.config({
-  underline = true,
-  virtual_text = {
-    prefix = "●",
-    spacing = 4,
-  },
+-- Snacks' dashboard hides the statusline internally; force it back on.
+vim.api.nvim_create_autocmd("User", {
+  pattern = "SnacksDashboardOpened",
+  callback = function()
+    vim.opt.laststatus = 2
+  end,
 })
-
--- Don't highlight the line the cursor is on
-vim.opt.cursorline = false
