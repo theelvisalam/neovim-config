@@ -31,44 +31,85 @@ return {
         on_new_file_reject = "close_window",
       },
     },
-    keys = {
-      { "<A-c>", "<cmd>ClaudeCodeFocus<cr>", mode = { "n", "x", "t" }, desc = "Jump to/from Claude" },
-      {
-        "<leader>ap",
-        function()
-          require("util.claude").compose()
-        end,
-        mode = { "n", "x" },
-        desc = "Write a prompt for Claude",
-      },
-      {
-        "<leader>ax",
-        function()
-          require("util.claude").fix_diagnostics()
-        end,
-        desc = "Ask Claude to fix diagnostics",
-      },
-      {
-        "<leader>a?",
-        function()
-          Snacks.picker.keymaps({
-            title = "Claude Keys",
-            transform = function(item)
-              local lhs = item.item.lhs
-              return lhs == "<M-c>" or (lhs:find("^ a.") or lhs:find("^<Space>a.")) ~= nil
-            end,
-          })
-        end,
-        desc = "Show Claude keys",
-      },
-      { "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model" },
-      {
-        "<leader>as",
-        "<cmd>ClaudeCodeTreeAdd<cr>",
-        desc = "Add file to Claude",
-        ft = { "minifiles", "snacks_picker_list" },
-      },
-    },
+    keys = function(_, keys)
+      -- Alt+1 to Alt+9 go to that Claude, from anywhere
+      for id = 1, 9 do
+        keys[#keys + 1] = {
+          ("<A-%d>"):format(id),
+          function()
+            require("util.claude").show(id)
+          end,
+          mode = { "n", "x", "t" },
+          desc = "Go to Claude " .. id,
+        }
+      end
+      return vim.list_extend(keys, {
+        {
+          "<A-c>",
+          function()
+            require("util.claude").toggle()
+          end,
+          mode = { "n", "x", "t" },
+          desc = "Jump to/from Claude",
+        },
+        {
+          "<leader>an",
+          function()
+            require("util.claude").new()
+          end,
+          desc = "New Claude, same files",
+        },
+        {
+          "<leader>aw",
+          function()
+            require("util.claude").new_worktree()
+          end,
+          desc = "New Claude, own worktree",
+        },
+        {
+          "<leader>al",
+          function()
+            require("util.claude").pick()
+          end,
+          desc = "List running Claudes",
+        },
+        {
+          "<leader>ap",
+          function()
+            require("util.claude").compose()
+          end,
+          mode = { "n", "x" },
+          desc = "Write a prompt for Claude",
+        },
+        {
+          "<leader>ax",
+          function()
+            require("util.claude").fix_diagnostics()
+          end,
+          desc = "Ask Claude to fix diagnostics",
+        },
+        {
+          "<leader>a?",
+          function()
+            Snacks.picker.keymaps({
+              title = "Claude Keys",
+              transform = function(item)
+                local lhs = item.item.lhs
+                return lhs:find("^<M%-[c1-9]>$") ~= nil or (lhs:find("^ a.") or lhs:find("^<Space>a.")) ~= nil
+              end,
+            })
+          end,
+          desc = "Show Claude keys",
+        },
+        { "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model" },
+        {
+          "<leader>as",
+          "<cmd>ClaudeCodeTreeAdd<cr>",
+          desc = "Add file to Claude",
+          ft = { "minifiles", "snacks_picker_list" },
+        },
+      })
+    end,
     init = function()
       -- Claude installs to ~/.local/bin, which some terminals (Git Bash) don't
       -- have on PATH. Add it for this Neovim only.
