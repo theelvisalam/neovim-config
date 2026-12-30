@@ -113,6 +113,91 @@ local quotes = {
 math.randomseed(os.time())
 local quote = quotes[math.random(#quotes)]
 
+-- Word-wrap the quote so it doesn't span the whole screen, and put the
+-- author on its own line underneath.
+local QUOTE_WIDTH = 60
+
+local function wrap(text, width)
+  local out, line = {}, ""
+  for word in text:gmatch("%S+") do
+    if line == "" then
+      line = word
+    elseif #line + 1 + #word <= width then
+      line = line .. " " .. word
+    else
+      table.insert(out, line)
+      line = word
+    end
+  end
+  if line ~= "" then
+    table.insert(out, line)
+  end
+  return out
+end
+
+local body, author = quote:match("^(.*) %-(.*)$")
+local quote_lines = wrap(body or quote, QUOTE_WIDTH)
+if author then
+  table.insert(quote_lines, "— " .. author)
+end
+
+-- One centered section per line, placed under the keys.
+local quote_sections = {}
+for _, line in ipairs(quote_lines) do
+  table.insert(quote_sections, {
+    text = { line, hl = "SnacksDashboardDesc" },
+    align = "center",
+  })
+end
+
+-- How many lines to raise just the logo. The extra gap under the logo pushes
+-- the menu down, and the matching space under the quote cancels that out,
+-- so only the logo moves.
+local LOGO_LIFT = 2
+
+-- user@host, shown on its own line halfway between the logo and the menu.
+local user_host = vim.uv.os_get_passwd().username .. "@" .. vim.fn.hostname()
+quote_sections[#quote_sections].padding = LOGO_LIFT
+
+-- Neovim logo, drawn two-tone like fastfetch: everything left of
+-- LOGO_SPLIT (left stem + diagonal) is blue, the right stem is green.
+local logo = {
+  [[     .          .     ]],
+  [[   ';;,.        ::'   ]],
+  [[ ,:::;,,        :ccc, ]],
+  [[,::c::,,,,.     :cccc,]],
+  [[,cccc:;;;;;.    cllll,]],
+  [[,cccc;.;;;;;,   cllll;]],
+  [[:cccc; .;;;;;;. coooo;]],
+  [[;llll;   ,:::::'loooo;]],
+  [[;llll:    ':::::loooo:]],
+  [[:oooo:     .::::llodd:]],
+  [[.;ooo:       ;cclooo:.]],
+  [[  .;oc        'coo;.  ]],
+  [[    .'         .,.    ]],
+}
+local LOGO_SPLIT = 16
+
+local function set_logo_hl()
+  vim.api.nvim_set_hl(0, "DashboardLogoLeft", { fg = "#c4b28a" }) -- kanagawa dragonYellow (sand)
+  vim.api.nvim_set_hl(0, "DashboardLogoRight", { fg = "#c4746e" }) -- kanagawa dragonRed (salmon)
+end
+set_logo_hl()
+-- Colorschemes clear custom highlights when they load, so re-apply after.
+vim.api.nvim_create_autocmd("ColorScheme", { callback = set_logo_hl })
+
+local logo_sections = {}
+for _, line in ipairs(logo) do
+  table.insert(logo_sections, {
+    text = {
+      { line:sub(1, LOGO_SPLIT), hl = "DashboardLogoLeft" },
+      { line:sub(LOGO_SPLIT + 1), hl = "DashboardLogoRight" },
+    },
+    align = "center",
+  })
+end
+logo_sections[#logo_sections].padding = LOGO_LIFT
+
 local dashboard_items = {
   { key = "f", desc = "Find File", action = ":lua Snacks.picker.files()" },
   { key = "n", desc = "New File", action = ":ene | startinsert" },
@@ -154,26 +239,15 @@ return {
       dashboard = {
         enabled = true,
         preset = {
-          header = quote
-            .. "\n\n"
-            .. table.concat({
-              "███╗   ██╗██╗   ██╗██╗███╗   ███╗",
-              "████╗  ██║██║   ██║██║████╗ ████║",
-              "██╔██╗ ██║██║   ██║██║██╔████╔██║",
-              "██║╚██╗██║╚██╗ ██╔╝██║██║╚██╔╝██║",
-              "██║ ╚████║ ╚████╔╝ ██║██║ ╚═╝ ██║",
-              "╚═╝  ╚═══╝  ╚═══╝  ╚═╝╚═╝     ╚═╝",
-            }, "\n")
-            .. "\n"
-            .. vim.fn.system("whoami"):gsub("\n", "")
-            .. "@"
-            .. vim.fn.hostname(),
           keys = dashboard_keys,
         },
-        sections = {
-          { section = "header", padding = 1 },
-          { section = "keys", gap = 0, padding = 1, align = "center" },
-        },
+        sections = vim.list_extend(
+          vim.list_extend(logo_sections, {
+            { text = { user_host, hl = "SnacksDashboardDesc" }, align = "center", padding = LOGO_LIFT },
+            { section = "keys", gap = 0, padding = 1, align = "center" },
+          }),
+          quote_sections
+        ),
       },
     },
   },
